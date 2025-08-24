@@ -1,0 +1,16 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "live-system-monitor",
+  "outputfilename": "live-system-monitor",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "Frontend-Vladislav-M",
+    "email": "vladislav.mikhov@abz.agency"
+  },
+  "info": {
+    "manifestPath": "app.manifest"
+  }
+}
