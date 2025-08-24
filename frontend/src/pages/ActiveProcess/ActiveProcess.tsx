@@ -5,14 +5,17 @@ import { types } from '../../../wailsjs/go/models'
 import { useActiveProcesses } from '../../store'
 import { activeProcessStoreKeys } from '../../enums'
 import { Modal, ActiveProcessFiltration } from '../../components'
-
-type ActiveProcessFiltrationType = {
-  nameQuery: string | null
-  cpuRange: [number, number] | null
-  rssRange: [number, number] | null
-}
+import { ActiveProcessFiltrationType } from '../../types/active-process-filtration'
 
 export const ActiveProcess = () => {
+  const [filtrationData, setFiltrationData] =
+    useState<ActiveProcessFiltrationType>({
+      nameQuery: null,
+      searchByPid: null,
+      cpuRange: null,
+      rssRange: null,
+    })
+
   const [isOpen, setIsOpen] = useState(false)
   const filtrationFields = [
     'Process Actions:',
@@ -31,12 +34,61 @@ export const ActiveProcess = () => {
   useEffect(() => {
     EventsOn('process:update', (data) => {
       try {
-        setProcesses(data)
+        filterProcesses(data)
+        console.log('filtration data: ', filtrationData)
       } catch (e) {
         console.error('Failed to parse process data:', e)
       }
     })
   }, [])
+
+  const filterProcesses = (data: types.FrontendDataProcess[] | null) => {
+    console.log(
+      'filterProcesses data: ',
+      data,
+      'filtrationData:',
+      filtrationData
+    )
+    let filteredProcesses = data || processes
+
+    if (filtrationData.nameQuery) {
+      filteredProcesses = filteredProcesses.filter((process) =>
+        process.name
+          .toLowerCase()
+          .includes(filtrationData.nameQuery!.toLowerCase())
+      )
+    }
+
+    if (filtrationData.searchByPid) {
+      filteredProcesses = filteredProcesses.filter(
+        (process) => process.pid === filtrationData.searchByPid
+      )
+    }
+
+    if (filtrationData.cpuRange) {
+      const [cpuFrom, cpuTo] = filtrationData.cpuRange
+      filteredProcesses = filteredProcesses.filter(
+        (process) =>
+          process.cpuPercent >= cpuFrom && process.cpuPercent <= cpuTo
+      )
+    }
+
+    if (filtrationData.rssRange) {
+      const [rssFrom, rssTo] = filtrationData.rssRange
+      filteredProcesses = filteredProcesses.filter((process) => {
+        const rssValue = parseFloat(
+          process.rss.replace(/[^0-9.-]+/g, '') // Remove non-numeric characters
+        )
+        return rssValue >= rssFrom && rssValue <= rssTo
+      })
+    }
+
+    setProcesses(filteredProcesses)
+  }
+
+  useEffect(() => {
+    filterProcesses(null)
+  }, [filtrationData])
 
   const killProcess = async (pid: number) => {
     try {
@@ -61,7 +113,7 @@ export const ActiveProcess = () => {
           Filter active process
         </button>
         <Modal isOpen={isOpen} onClose={() => setIsOpen(false)}>
-          <ActiveProcessFiltration />
+          <ActiveProcessFiltration setFiltrationData={setFiltrationData} />
         </Modal>
       </div>
       {processes && (

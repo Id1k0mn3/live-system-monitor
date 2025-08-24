@@ -1,7 +1,10 @@
-import { useEffect } from 'react'
+import { Dispatch, SetStateAction, useEffect } from 'react'
 import { useForm, SubmitHandler } from 'react-hook-form'
 import { TextField } from '@radix-ui/themes'
 import { Label } from 'radix-ui'
+import { ActiveProcessFiltrationType } from '../../types/active-process-filtration'
+import { useActiveProcesses } from '../../store'
+import { activeProcessStoreKeys, sharedStoreKeys } from '../../enums'
 
 enum FieldsNames {
   SEARCH_BY_NAME = 'searchByName',
@@ -21,14 +24,21 @@ type FiltrationFields = {
   [FieldsNames.PROCESS_RSS_TO]: number
 }
 
-export const ActiveProcessFiltration = () => {
-  const {
-    register,
-    watch,
-    handleSubmit,
-    setValue,
-    formState: { errors },
-  } = useForm<FiltrationFields>({ mode: 'all' })
+type ActiveProcessFiltrationPropsType = {
+  setFiltrationData: Dispatch<SetStateAction<ActiveProcessFiltrationType>>
+}
+
+export const ActiveProcessFiltration = ({
+  setFiltrationData,
+}: ActiveProcessFiltrationPropsType) => {
+  const { register, watch, handleSubmit, setValue } = useForm<FiltrationFields>(
+    { mode: 'all' }
+  )
+  const savedFiltersData =
+    useActiveProcesses.getState()[activeProcessStoreKeys.FILTRATION_DATA]
+
+  const updateMethod = useActiveProcesses.getState()[sharedStoreKeys.UPDATE]
+
   const cpuFrom = watch(FieldsNames.CPU_FROM)
   const cpuTo = watch(FieldsNames.CPU_TO)
   const rssFrom = watch(FieldsNames.PROCESS_RSS_FROM)
@@ -46,8 +56,31 @@ export const ActiveProcessFiltration = () => {
     }
   }, [rssFrom, rssTo, setValue])
 
+  const validateRange = (from: number, to: number) => {
+    if (!Number.isNaN(from) && !Number.isNaN(to)) {
+      return [from, to] as [number, number]
+    }
+    return null
+  }
+
   const onSubmit: SubmitHandler<FiltrationFields> = (data) => {
     console.log(data)
+    const filtersData: ActiveProcessFiltrationType = {
+      nameQuery: data[FieldsNames.SEARCH_BY_NAME] || null,
+      searchByPid: data[FieldsNames.SEARCH_BY_PID] || null,
+      rssRange: validateRange(
+        data[FieldsNames.PROCESS_RSS_FROM],
+        data[FieldsNames.PROCESS_RSS_TO]
+      ),
+      cpuRange: validateRange(
+        data[FieldsNames.CPU_FROM],
+        data[FieldsNames.CPU_TO]
+      ),
+    }
+
+    updateMethod({ [activeProcessStoreKeys.FILTRATION_DATA]: filtersData })
+
+    setFiltrationData(filtersData)
   }
 
   return (

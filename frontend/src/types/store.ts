@@ -4,12 +4,18 @@ import {
   sharedStoreKeys,
   systemInformationStoreKeys,
 } from '../enums'
+import { ActiveProcessFiltrationType } from './active-process-filtration'
 
-export type UpdateMethod<T> = (data: T) => void
+export type PartialStoreUpdate<T> = {
+  [K in keyof T]?: T[K]
+}
+
+export type UpdateMethod<T> = (data: PartialStoreUpdate<T>) => void
 
 export type FrontendDataProcessStore = {
   [activeProcessStoreKeys.ACTIVE_PROCESSES]: types.FrontendDataProcess[]
-  [sharedStoreKeys.UPDATE]: UpdateMethod<types.FrontendDataProcess[]>
+  [activeProcessStoreKeys.FILTRATION_DATA]: ActiveProcessFiltrationType
+  [sharedStoreKeys.UPDATE]: UpdateMethod<FrontendDataProcessStore>
 }
 
 export type SystemInformationStore = {
